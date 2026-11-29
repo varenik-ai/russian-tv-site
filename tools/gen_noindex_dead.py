@@ -16,6 +16,16 @@ for slug in DEAD:
         s = re.sub(r'<meta name="robots"[^>]*>', ROBOTS, s, count=1)
         if ROBOTS not in s: s = s.replace('</title>', '</title>\n' + ROBOTS, 1)
         if s != o: open(p, 'w', encoding='utf-8').write(s); n += 1
+# 29.11.2026: сообщение вместо плеера (assets/offline.js) на страницах этих каналов и на главных
+TAG = '<script defer src="/assets/offline.js?v=1"></script>'
+for rel in [pre + slug + '/index.html' for slug in DEAD for pre in ('', 'en/')] + ['index.html', 'en/index.html']:
+    p = os.path.join(ROOT, rel)
+    if not os.path.exists(p): continue
+    s = o = open(p, encoding='utf-8').read()
+    s = re.sub(r'<script defer src="/assets/offline\.js(\?v=\d+)?"></script>', TAG, s)
+    if 'assets/offline.js' not in s:
+        i = s.rfind('</body>'); s = s[:i] + TAG + '\n' + s[i:]
+    if s != o: open(p, 'w', encoding='utf-8').write(s); n += 1
 p = os.path.join(ROOT, 'sitemap.xml'); s = o = open(p, encoding='utf-8').read()
 SL = '|'.join(map(re.escape, DEAD))
 s = re.sub(r'[ \t]*<url>(?:(?!</url>).)*?<loc>https://russian-tv\.com/(?:en/)?(?:%s)/</loc>.*?</url>\n?' % SL, '', s, flags=re.S)
