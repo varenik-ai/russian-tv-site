@@ -8,15 +8,16 @@
 (function () {
   var ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT']], SPORT = [['viju-sport-live', 'Viju+ Sport', 'Viju+ Sport']];
   ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT'], ['pyatnica-live', 'Пятница!', 'Pyatnica']];
-  var OFF = { rentv: ['ren-tv-live', 'РЕН ТВ', 'REN TV', ENT], matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };
-  var RT_MAIN = { pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'] };
+  var OFF = {};   // 02.12.2026: РЕН ТВ и Матч ТВ снова работают (Ростелеком); формат записи: id: [страница, 'Название', 'Name', похожие]
+  var RT_MAIN = {};   // 02.12.2026: Пятница! снова нашим плеером (Ростелеком), эфир Rutube — запасной
   // [страница, id эфира Rutube, ожидание кадра в мс]. Без своих запасных — 25 с; 01.12.2026: каналы с запасным HLS-источником — 55 с
   // (монитор переключает на первый запасной через 25 с, у него свои 25 с), т. е. эфир Rutube — второй запасной.
-  var RT_FALLBACK = { soloviev: ['soloviev-live', 'c9b87c0b00cfff9b37f95b9c8e4eed42', 25000], mir: ['mir-live', 'afef67d151b5a607dee1ef0aa299a52c', 25000],
-    tnt: ['tnt-live', '546602986e6a424d74d594876ddb3f04', 25000], moskva24: ['moskva-24-live', 'ca70d39eba2e8771358bbcb4bfbad860', 25000],
+  var RT_FALLBACK = { soloviev: ['soloviev-live', 'c9b87c0b00cfff9b37f95b9c8e4eed42', 25000], mir: ['mir-live', 'afef67d151b5a607dee1ef0aa299a52c', 55000],
+    pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac', 25000],
+    tnt: ['tnt-live', '546602986e6a424d74d594876ddb3f04', 55000], moskva24: ['moskva-24-live', 'ca70d39eba2e8771358bbcb4bfbad860', 25000],
     rossiya1: ['rossiya-1-live', '2742a3c42be661ea732705f80adb7bdd', 55000], rossiya24: ['rossiya-24-live', 'ad6ba2e9e587406b29978b861b7b7dd1', 55000],
     kultura: ['kultura-live', 'd0c0d69362edfbe706cb82d973439bb5', 55000], zvezda: ['zvezda-live', '5ab908fccfac5bb43ef2b1e4182256b0', 55000],
-    tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae', 25000]   /* оба HLS-источника ТВ-3 на cinerama, она деградирует (01.12.2026) */, muztv: ['muz-tv-live', 'df6fe73494a26f74da51573fd97b9baa', 55000] };
+    tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae', 55000], muztv: ['muz-tv-live', 'df6fe73494a26f74da51573fd97b9baa', 55000] };
   var en = /^\/en(\/|$)/.test(location.pathname);
   var STATUS = en ? 'Stream temporarily unavailable' : 'Трансляция временно недоступна';
   function box(id) {
