@@ -17,7 +17,7 @@ for slug in DEAD:
         if ROBOTS not in s: s = s.replace('</title>', '</title>\n' + ROBOTS, 1)
         if s != o: open(p, 'w', encoding='utf-8').write(s); n += 1
 # 29.11.2026: сообщение вместо плеера (assets/offline.js) на страницах этих каналов и на главных
-TAG = '<script defer src="/assets/offline.js?v=2"></script>'
+TAG = '<script defer src="/assets/offline.js?v=3"></script>'
 OFFJS = DEAD + ['pyatnica-live', 'soloviev-live', 'mir-live', 'tnt-live', 'moskva-24-live']   # + каналы с эфиром Rutube (основной или запасной)
 for rel in [pre + slug + '/index.html' for slug in OFFJS for pre in ('', 'en/')] + ['index.html', 'en/index.html']:
     p = os.path.join(ROOT, rel)

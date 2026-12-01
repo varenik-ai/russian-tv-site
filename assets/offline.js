@@ -36,9 +36,14 @@
     d.innerHTML = '<iframe src="https://rutube.ru/play/embed/' + rid + '" style="position:absolute;inset:0;width:100%;height:100%;border:0" ' +
       'allow="clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>';
     w.appendChild(d);
+    // 01.12.2026: запасной эфир включается сразу, без подписи (по просьбе владельца): команда воспроизведения плееру Rutube (его postMessage API);
+    // зритель уже нажимал «смотреть», поэтому браузер разрешает автозапуск через allow="autoplay".
+    var f = d.querySelector('iframe'), n = 0;
+    f.addEventListener('load', function () {
+      var iv = setInterval(function () { try { f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), '*'); } catch (e) {} if (++n > 10) clearInterval(iv); }, 700);
+    });
     var st = document.getElementById('status');
-    if (st) st.textContent = note ? (en ? 'Our stream did not start — showing the official Rutube broadcast' : 'Наш поток не запустился — показываем официальный эфир на Rutube')
-                                  : (en ? 'Official broadcast on Rutube' : 'Официальный эфир на Rutube');
+    if (st) st.innerHTML = note ? '<span class="status-dot"></span>' + (en ? 'Live' : 'В эфире') : (en ? 'Official broadcast on Rutube' : 'Официальный эфир на Rutube');
   }
   function bySlug(map, slug) { for (var k in map) if (map[k][0] === slug) return k; return null; }
   var fbTimer = 0, fbVideo = document.getElementById('video');
