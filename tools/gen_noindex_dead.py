@@ -5,7 +5,7 @@
 Вернуть в индекс: убрать слаг из DEAD и пересобрать (gen_site/gen_audit_fixes заново добавят страницу в sitemap). Идёт последним. Идемпотентен."""
 import sys, os, re
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
-DEAD = ['ren-tv-live', 'match-tv-live', 'pyatnica-live']
+DEAD = ['ren-tv-live', 'match-tv-live']   # 01.12.2026: Пятница! вернулась (официальный эфир Rutube, assets/offline.js)
 ROBOTS = '<meta name="robots" content="noindex, follow"/>'
 n = 0
 for slug in DEAD:
@@ -17,8 +17,9 @@ for slug in DEAD:
         if ROBOTS not in s: s = s.replace('</title>', '</title>\n' + ROBOTS, 1)
         if s != o: open(p, 'w', encoding='utf-8').write(s); n += 1
 # 29.11.2026: сообщение вместо плеера (assets/offline.js) на страницах этих каналов и на главных
-TAG = '<script defer src="/assets/offline.js?v=1"></script>'
-for rel in [pre + slug + '/index.html' for slug in DEAD for pre in ('', 'en/')] + ['index.html', 'en/index.html']:
+TAG = '<script defer src="/assets/offline.js?v=2"></script>'
+OFFJS = DEAD + ['pyatnica-live', 'soloviev-live', 'mir-live', 'tnt-live', 'moskva-24-live']   # + каналы с эфиром Rutube (основной или запасной)
+for rel in [pre + slug + '/index.html' for slug in OFFJS for pre in ('', 'en/')] + ['index.html', 'en/index.html']:
     p = os.path.join(ROOT, rel)
     if not os.path.exists(p): continue
     s = o = open(p, encoding='utf-8').read()

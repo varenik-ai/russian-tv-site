@@ -1,10 +1,18 @@
 /* 29.11.2026: каналы без рабочего источника — вместо плеера сообщение со ссылками на похожие каналы (запросы потока не идут).
-   РЕН ТВ, Матч ТВ, Пятница!: fs.uplink.kz отвечает 403 с 23.11.2026, другого источника нет.
-   Когда источник заработает: убрать канал из OFF здесь и из DEAD в tools/gen_noindex_dead.py и gen_internal_links.py, поднять ?v= в gen_noindex_dead.py.
-   Работает на страницах этих каналов (перекрывает заставку плеера) и на главных (подменяет loadStream). */
+   РЕН ТВ, Матч ТВ: fs.uplink.kz отвечает 403 с 23.11.2026; официальные эфиры на Rutube за пределами России закрыты правообладателем.
+   01.12.2026: официальный встраиваемый плеер Rutube (rutube.ru/play/embed/<id>, проверено из Нидерландов):
+     RT_MAIN — показывается сразу вместо нашего плеера (Пятница!: свой источник мёртв);
+     RT_FALLBACK — запасной: если наш поток не дал кадра за FALLBACK_MS после запуска, плеер останавливается и показывается эфир Rutube.
+   Когда источник заработает: убрать канал из OFF/RT_MAIN здесь и из DEAD в tools/gen_noindex_dead.py и gen_internal_links.py, поднять ?v= в gen_noindex_dead.py.
+   Работает на страницах этих каналов и на главных (подменяет loadStream). */
 (function () {
   var ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT']], SPORT = [['viju-sport-live', 'Viju+ Sport', 'Viju+ Sport']];
-  var OFF = { rentv: ['ren-tv-live', 'РЕН ТВ', 'REN TV', ENT], pyatnica: ['pyatnica-live', 'Пятница!', 'Pyatnica', ENT], matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };
+  ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT'], ['pyatnica-live', 'Пятница!', 'Pyatnica']];
+  var OFF = { rentv: ['ren-tv-live', 'РЕН ТВ', 'REN TV', ENT], matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };
+  var RT_MAIN = { pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'] };
+  var RT_FALLBACK = { soloviev: ['soloviev-live', 'c9b87c0b00cfff9b37f95b9c8e4eed42'], mir: ['mir-live', 'afef67d151b5a607dee1ef0aa299a52c'],
+    tnt: ['tnt-live', '546602986e6a424d74d594876ddb3f04'], moskva24: ['moskva-24-live', 'ca70d39eba2e8771358bbcb4bfbad860'] };
+  var FALLBACK_MS = 25000;
   var en = /^\/en(\/|$)/.test(location.pathname);
   var STATUS = en ? 'Stream temporarily unavailable' : 'Трансляция временно недоступна';
   function box(id) {
@@ -21,21 +29,61 @@
   function clear() { var o = document.getElementById('rtv-offline'); if (o) o.parentNode.removeChild(o); }
   function show(id) { var w = document.getElementById('player-wrap'); if (!w) return; clear(); w.appendChild(box(id)); }
   function status() { var st = document.getElementById('status'); if (st) st.textContent = STATUS; }
+  function rutube(rid, note) {
+    var w = document.getElementById('player-wrap'); if (!w) return; clear();
+    var d = document.createElement('div'); d.id = 'rtv-offline';
+    d.style.cssText = 'position:absolute;inset:0;z-index:60;background:#000';
+    d.innerHTML = '<iframe src="https://rutube.ru/play/embed/' + rid + '" style="position:absolute;inset:0;width:100%;height:100%;border:0" ' +
+      'allow="clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>';
+    w.appendChild(d);
+    var st = document.getElementById('status');
+    if (st) st.textContent = note ? (en ? 'Our stream did not start — showing the official Rutube broadcast' : 'Наш поток не запустился — показываем официальный эфир на Rutube')
+                                  : (en ? 'Official broadcast on Rutube' : 'Официальный эфир на Rutube');
+  }
+  function bySlug(map, slug) { for (var k in map) if (map[k][0] === slug) return k; return null; }
+  var fbTimer = 0, fbVideo = document.getElementById('video');
+  function armFallback(id, stop) {
+    clearTimeout(fbTimer);
+    var v = document.getElementById('video') || fbVideo; if (!v) return;
+    var t0 = Date.now();
+    fbTimer = setTimeout(function () {
+      if (v.readyState >= 3 && !v.paused) return;
+      try { stop(); } catch (e) {}
+      rutube(RT_FALLBACK[id][1], true);
+    }, FALLBACK_MS);
+    v.addEventListener('playing', function onp() { if (Date.now() - t0 < FALLBACK_MS + 1000) clearTimeout(fbTimer); v.removeEventListener('playing', onp); });
+  }
   // страница канала
   var m = location.pathname.match(/\/([a-z0-9-]+)\/(index\.html)?$/), slug = m && m[1], ov = document.getElementById('overlay');
   for (var id in OFF) if (OFF[id][0] === slug && ov) { ov.style.display = 'none'; show(id); status(); return; }
+  var rm = bySlug(RT_MAIN, slug); if (rm && ov) { ov.style.display = 'none'; rutube(RT_MAIN[rm][1]); return; }
+  var rf = bySlug(RT_FALLBACK, slug);
+  if (rf && ov) {
+    ov.addEventListener('click', function () {
+      armFallback(rf, function () {
+        try { window._hlsStopped = true; } catch (e) {}
+        try { if (typeof hls !== 'undefined' && hls) hls.destroy(); } catch (e) {}
+        try { var v = document.getElementById('video'); v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+      });
+    }, true);
+    return;
+  }
   // главные: любой запуск канала идёт через loadStream
   if (typeof window.loadStream !== 'function') return;
   var orig = window.loadStream;
   window.loadStream = function (ch, isRetry) {
+    if (!isRetry) clearTimeout(fbTimer);
+    if (ch && RT_MAIN[ch.id]) { try { window.stopStream(); } catch (e) {} rutube(RT_MAIN[ch.id][1]); return; }
+    if (ch && RT_FALLBACK[ch.id] && isRetry && document.querySelector('#rtv-offline iframe')) return;   // эфир Rutube уже показан — повторные попытки нашего потока не нужны
     if (ch && OFF[ch.id]) {
       try { window.stopStream(); } catch (e) {}
       show(ch.id);
       try { window.setStatus(STATUS); } catch (e) { status(); }
       return;
     }
-    clear();
+    if (!isRetry) clear();
+    if (ch && RT_FALLBACK[ch.id] && !isRetry) armFallback(ch.id, function () { window.stopStream(); });
     return orig.apply(this, arguments);
   };
-  try { if (currentCh && OFF[currentCh.id]) window.loadStream(currentCh); } catch (e) {}   // канал открыт по ссылке ещё до подмены
+  try { if (currentCh && (OFF[currentCh.id] || RT_MAIN[currentCh.id])) window.loadStream(currentCh); } catch (e) {}   // канал открыт по ссылке ещё до подмены
 })();
