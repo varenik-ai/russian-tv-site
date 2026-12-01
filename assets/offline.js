@@ -16,7 +16,7 @@
     tnt: ['tnt-live', '546602986e6a424d74d594876ddb3f04', 25000], moskva24: ['moskva-24-live', 'ca70d39eba2e8771358bbcb4bfbad860', 25000],
     rossiya1: ['rossiya-1-live', '2742a3c42be661ea732705f80adb7bdd', 55000], rossiya24: ['rossiya-24-live', 'ad6ba2e9e587406b29978b861b7b7dd1', 55000],
     kultura: ['kultura-live', 'd0c0d69362edfbe706cb82d973439bb5', 55000], zvezda: ['zvezda-live', '5ab908fccfac5bb43ef2b1e4182256b0', 55000],
-    tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae', 55000], muztv: ['muz-tv-live', 'df6fe73494a26f74da51573fd97b9baa', 55000] };
+    tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae', 25000]   /* оба HLS-источника ТВ-3 на cinerama, она деградирует (01.12.2026) */, muztv: ['muz-tv-live', 'df6fe73494a26f74da51573fd97b9baa', 55000] };
   var en = /^\/en(\/|$)/.test(location.pathname);
   var STATUS = en ? 'Stream temporarily unavailable' : 'Трансляция временно недоступна';
   function box(id) {
