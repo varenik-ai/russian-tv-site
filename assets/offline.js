@@ -33,13 +33,33 @@
   function clear() { var o = document.getElementById('rtv-offline'); if (o) o.parentNode.removeChild(o); }
   function show(id) { var w = document.getElementById('player-wrap'); if (!w) return; clear(); w.appendChild(box(id)); }
   function status() { var st = document.getElementById('status'); if (st) st.textContent = STATUS; }
-  function rutube(rid, note) {
+  // 02.12.2026: отчёт мониторингу о запуске эфира Rutube: плеер Rutube шлёт postMessage (player:playOptionsLoaded с acl_access.allowed, player:changeState playing).
+  // Удача — canPlay / реклама / «playing»; неудача — доступ закрыт по стране (acl_access.allowed=false) или нет «playing» за 20 с. Хост в отчёте: rutube.ru
+  function watchRutube(f, chid) {
+    var t0 = Date.now(), done = false;
+    function rep(ok, code) {
+      if (done) return; done = true; clearTimeout(tm); window.removeEventListener('message', on);
+      try { window.rtvMonSend && window.rtvMonSend(ok ? { c: chid, o: 1, k: 's', w: 'rutube.ru', x: 'rutube.ru', t: Date.now() - t0 } : { c: chid, o: 0, k: 's', e: code, h: 0, x: 'rutube.ru', w: 'rutube.ru' }); } catch (e) {}
+    }
+    function on(e) {
+      if (!f.contentWindow || e.source !== f.contentWindow) return;
+      var d = e.data; try { if (typeof d === 'string') d = JSON.parse(d); } catch (x) { return; }
+      if (!d || !d.type) return;
+      if (d.type === 'player:playOptionsLoaded' && d.data && d.data.playOptions && d.data.playOptions.acl_access && d.data.playOptions.acl_access.allowed === false) rep(false, 'rt_blocked');
+      // перед эфиром Rutube показывает свой рекламный ролик (состояние advert) — плеер при этом рабочий, «playing» приходит только после ролика
+      else if (d.type === 'player:canPlay' || (d.type === 'player:changeState' && d.data && (d.data.state === 'playing' || d.data.state === 'advert'))) rep(true);
+    }
+    var tm = setTimeout(function () { rep(false, 'rt_timeout'); }, 20000);
+    window.addEventListener('message', on);
+  }
+  function rutube(rid, note, chid) {
     var w = document.getElementById('player-wrap'); if (!w) return; clear();
     var d = document.createElement('div'); d.id = 'rtv-offline';
     d.style.cssText = 'position:absolute;inset:0;z-index:60;background:#000';
     d.innerHTML = '<iframe src="https://rutube.ru/play/embed/' + rid + '" style="position:absolute;inset:0;width:100%;height:100%;border:0" ' +
       'allow="clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>';
     w.appendChild(d);
+    if (chid) watchRutube(d.querySelector('iframe'), chid);
     // 01.12.2026: запасной эфир включается сразу, без подписи (по просьбе владельца): команда воспроизведения плееру Rutube (его postMessage API);
     // зритель уже нажимал «смотреть», поэтому браузер разрешает автозапуск через allow="autoplay".
     var f = d.querySelector('iframe'), n = 0;
@@ -58,14 +78,14 @@
     fbTimer = setTimeout(function () {
       if (v.readyState >= 3 && !v.paused) return;
       try { stop(); } catch (e) {}
-      rutube(RT_FALLBACK[id][1], true);
+      rutube(RT_FALLBACK[id][1], true, id);
     }, ms);
     v.addEventListener('playing', function onp() { if (Date.now() - t0 < ms + 1000) clearTimeout(fbTimer); v.removeEventListener('playing', onp); });
   }
   // страница канала
   var m = location.pathname.match(/\/([a-z0-9-]+)\/(index\.html)?$/), slug = m && m[1], ov = document.getElementById('overlay');
   for (var id in OFF) if (OFF[id][0] === slug && ov) { ov.style.display = 'none'; show(id); status(); return; }
-  var rm = bySlug(RT_MAIN, slug); if (rm && ov) { ov.style.display = 'none'; rutube(RT_MAIN[rm][1]); return; }
+  var rm = bySlug(RT_MAIN, slug); if (rm && ov) { ov.style.display = 'none'; rutube(RT_MAIN[rm][1], false, rm); return; }
   var rf = bySlug(RT_FALLBACK, slug);
   if (rf && ov) {
     ov.addEventListener('click', function () {
@@ -82,7 +102,7 @@
   var orig = window.loadStream;
   window.loadStream = function (ch, isRetry) {
     if (!isRetry) clearTimeout(fbTimer);
-    if (ch && RT_MAIN[ch.id]) { try { window.stopStream(); } catch (e) {} rutube(RT_MAIN[ch.id][1]); return; }
+    if (ch && RT_MAIN[ch.id]) { try { window.stopStream(); } catch (e) {} rutube(RT_MAIN[ch.id][1], false, ch.id); return; }
     if (ch && RT_FALLBACK[ch.id] && isRetry && document.querySelector('#rtv-offline iframe')) return;   // эфир Rutube уже показан — повторные попытки нашего потока не нужны
     if (ch && OFF[ch.id]) {
       try { window.stopStream(); } catch (e) {}
