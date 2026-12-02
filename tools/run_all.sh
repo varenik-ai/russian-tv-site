@@ -80,4 +80,5 @@ PY
 run gen_noindex_dead.py      # 26.11.2026: РЕН ТВ, Матч ТВ, Пятница! (нет источника) — noindex и вне sitemap; последним
 run gen_snippets_ru.py      # 30.11.2026: описания 6 страниц с главными запросами Яндекса (заголовки не меняются)
 run gen_pwa.py              # 30.11.2026: манифест — установка сайта на главный экран
+run gen_meta_length.py       # 02.12.2026: Bing «meta descriptions too short» — описания каналов до 150-175 знаков
 echo "готово"
