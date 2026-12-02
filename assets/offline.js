@@ -17,6 +17,15 @@
     rossiya1: ['rossiya-1-live', '2742a3c42be661ea732705f80adb7bdd', 55000], rossiya24: ['rossiya-24-live', 'ad6ba2e9e587406b29978b861b7b7dd1', 55000],
     kultura: ['kultura-live', 'd0c0d69362edfbe706cb82d973439bb5', 55000], zvezda: ['zvezda-live', '5ab908fccfac5bb43ef2b1e4182256b0', 55000],
     muztv: ['muz-tv-live', 'df6fe73494a26f74da51573fd97b9baa', 55000] };
+  // 02.12.2026: страны, где HLS-источники канала не работают вообще — эфир Rutube сразу, без ожидания (мониторинг 01–02.12, «Россия 1»: FR 6 удачных / 69 неудачных
+  // на всех шагах, CZ 7/13, BG 6/12: smotrim там закрыт, а запасной cinerama почти не отдаёт видео). Rutube Россия 1 из этих стран открывается (манифест 0,1–0,7 с).
+  var RT_DIRECT = { rossiya1: ['FR', 'CZ', 'BG'] };
+  function ccNow() { try { return sessionStorage.getItem('rtv_cc') || ''; } catch (e) { return ''; } }
+  function geoThen(cb) {
+    var c = ccNow(); if (c) return cb(c);
+    if (typeof window.rtvGeo === 'function') return window.rtvGeo(cb);
+    var n = 0, iv = setInterval(function () { var c2 = ccNow(); if (c2 || ++n > 20) { clearInterval(iv); if (c2) cb(c2); } else if (typeof window.rtvGeo === 'function') { clearInterval(iv); window.rtvGeo(cb); } }, 250);
+  }
   var en = /^\/en(\/|$)/.test(location.pathname);
   var STATUS = en ? 'Stream temporarily unavailable' : 'Трансляция временно недоступна';
   function box(id) {
@@ -87,6 +96,7 @@
   for (var id in OFF) if (OFF[id][0] === slug && ov) { ov.style.display = 'none'; show(id); status(); return; }
   var rm = bySlug(RT_MAIN, slug); if (rm && ov) { ov.style.display = 'none'; rutube(RT_MAIN[rm][1], false, rm); return; }
   var rf = bySlug(RT_FALLBACK, slug);
+  if (rf && ov && RT_DIRECT[rf]) geoThen(function (cc) { if (RT_DIRECT[rf].indexOf(cc) >= 0) { clearTimeout(fbTimer); ov.style.display = 'none'; try { window._hlsStopped = true; if (typeof hls !== 'undefined' && hls) hls.destroy(); } catch (e) {} rutube(RT_FALLBACK[rf][1], false, rf); } });
   if (rf && ov) {
     ov.addEventListener('click', function () {
       armFallback(rf, function () {
@@ -104,6 +114,7 @@
     if (!isRetry) clearTimeout(fbTimer);
     if (ch && RT_MAIN[ch.id]) { try { window.stopStream(); } catch (e) {} rutube(RT_MAIN[ch.id][1], false, ch.id); return; }
     if (ch && RT_FALLBACK[ch.id] && isRetry && document.querySelector('#rtv-offline iframe')) return;   // эфир Rutube уже показан — повторные попытки нашего потока не нужны
+    if (ch && RT_DIRECT[ch.id] && RT_DIRECT[ch.id].indexOf(ccNow()) >= 0) { try { window.stopStream(); } catch (e) {} rutube(RT_FALLBACK[ch.id][1], false, ch.id); return; }
     if (ch && OFF[ch.id]) {
       try { window.stopStream(); } catch (e) {}
       show(ch.id);
