@@ -19,6 +19,7 @@
     muztv: ['muz-tv-live', 'df6fe73494a26f74da51573fd97b9baa', 55000] };
   // 02.12.2026: страны, где HLS-источники канала не работают вообще — эфир Rutube сразу, без ожидания (мониторинг 01–02.12, «Россия 1»: FR 6 удачных / 69 неудачных
   // на всех шагах, CZ 7/13, BG 6/12: smotrim там закрыт, а запасной cinerama почти не отдаёт видео). Rutube Россия 1 из этих стран открывается (манифест 0,1–0,7 с).
+  var FAST_RT = ['US','CA','GB','IE','AU','NZ','DE','AT','CH','NL','SE','NO','DK','PL','ES','IT','BE','FI','IL','LT'];
   var RT_DIRECT = { rossiya1: ['FR', 'CZ', 'BG', 'EE', 'MD', 'KZ'] };
   function ccNow() { try { return sessionStorage.getItem('rtv_cc') || ''; } catch (e) { return ''; } }
   function geoThen(cb) {
@@ -84,6 +85,7 @@
     clearTimeout(fbTimer);
     var v = document.getElementById('video') || fbVideo; if (!v) return;
     var t0 = Date.now(), ms = RT_FALLBACK[id][2];
+    if (ms > 25000 && FAST_RT.indexOf(ccNow()) >= 0) ms = 25000;   // 04.12.2026: в этих странах запасной cinerama отключён в воркере — Rutube через 25 с
     fbTimer = setTimeout(function () {
       if (v.readyState >= 3 && !v.paused) return;
       try { stop(); } catch (e) {}
