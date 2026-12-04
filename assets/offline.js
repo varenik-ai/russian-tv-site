@@ -10,10 +10,11 @@
   ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT'], ['pyatnica-live', 'Пятница!', 'Pyatnica']];
   var OFF = { rentv: ['ren-tv-live', 'РЕН ТВ', 'REN TV', ENT], matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };   // 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink)
   var OFFICIAL = { rentv: 'https://rutube.ru/feeds/rentv/efir/', matchtv: 'https://matchtv.ru/video/channel/matchtv' };
+  var EXTERNAL = { spb: ['sankt-peterburg-live', 'https://tvspb.ru/live/'], karusel: ['karusel-live', 'https://www.karusel-tv.ru/live'] };
   var RT_MAIN = { pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'], tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae'] };   // ТВ-3: cinerama почти не отдаёт видео
   // [страница, id эфира Rutube, ожидание кадра в мс]. Без своих запасных — 25 с; 01.12.2026: каналы с запасным HLS-источником — 55 с
   // (монитор переключает на первый запасной через 25 с, у него свои 25 с), т. е. эфир Rutube — второй запасной.
-  var RT_FALLBACK = { soloviev: ['soloviev-live', 'c9b87c0b00cfff9b37f95b9c8e4eed42', 25000], mir: ['mir-live', 'afef67d151b5a607dee1ef0aa299a52c', 25000],
+  var RT_FALLBACK = { pyatyy: ['pyatyy-kanal-live', 'b2b32a7d6f2323f3a113ff44b0404bf2', 25000], soloviev: ['soloviev-live', 'c9b87c0b00cfff9b37f95b9c8e4eed42', 25000], mir: ['mir-live', 'afef67d151b5a607dee1ef0aa299a52c', 25000],
     tnt: ['tnt-live', '546602986e6a424d74d594876ddb3f04', 25000], moskva24: ['moskva-24-live', 'ca70d39eba2e8771358bbcb4bfbad860', 25000],
     rossiya1: ['rossiya-1-live', '2742a3c42be661ea732705f80adb7bdd', 55000], rossiya24: ['rossiya-24-live', 'ad6ba2e9e587406b29978b861b7b7dd1', 55000],
     kultura: ['kultura-live', 'd0c0d69362edfbe706cb82d973439bb5', 55000], zvezda: ['zvezda-live', '5ab908fccfac5bb43ef2b1e4182256b0', 55000],
@@ -53,10 +54,11 @@
   function status() { var st = document.getElementById('status'); if (st) st.textContent = STATUS; }
   // 02.12.2026: отчёт мониторингу о запуске эфира Rutube: плеер Rutube шлёт postMessage (player:playOptionsLoaded с acl_access.allowed, player:changeState playing).
   // Успех фиксируем при playing. Закрытие плеера отменяет измерение.
-  function watchRutube(f, chid) {
+  function watchRutube(f, chid, onFailure) {
     var t0 = Date.now(), done = false;
     function rep(ok, code) {
       if (done) return; done = true; clearTimeout(tm); window.removeEventListener('message', on);
+      if (!ok) onFailure();
       try { window.rtvMonSend && window.rtvMonSend(ok ? { c: chid, o: 1, k: 's', w: 'rutube.ru', x: 'rutube.ru', t: Date.now() - t0 } : { c: chid, o: 0, k: 's', e: code, h: 0, x: 'rutube.ru', w: 'rutube.ru' }); } catch (e) {}
     }
     function on(e) {
@@ -77,7 +79,16 @@
     d.innerHTML = '<iframe src="https://rutube.ru/play/embed/' + rid + '" style="position:absolute;inset:0;width:100%;height:100%;border:0" ' +
       'allow="clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>';
     w.appendChild(d);
-    if (chid) cancelRutube = watchRutube(d.querySelector('iframe'), chid);
+    if (chid) cancelRutube = watchRutube(d.querySelector('iframe'), chid, function () {
+      var link = document.createElement('a');
+      link.href = 'https://rutube.ru/live/video/' + rid + '/';
+      link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = en ? 'Open on RUTUBE ↗' : 'Открыть на RUTUBE ↗';
+      link.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;color:#fff;background:#15151d;border-radius:6px;z-index:1';
+      d.appendChild(link);
+      var status = document.getElementById('status');
+      if (status) status.textContent = en ? 'Waiting for the backup stream' : 'Ожидаем резервный эфир';
+    });
     // 01.12.2026: запасной эфир включается сразу, без подписи (по просьбе владельца): команда воспроизведения плееру Rutube (его postMessage API);
     // зритель уже нажимал «смотреть», поэтому браузер разрешает автозапуск через allow="autoplay".
     var f = d.querySelector('iframe'), n = 0;
@@ -85,27 +96,45 @@
       var iv = setInterval(function () { try { f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), 'https://rutube.ru'); } catch (e) {} if (++n > 10) clearInterval(iv); }, 700);
     });
     var st = document.getElementById('status');
-    if (st) st.innerHTML = note ? '<span class="status-dot"></span>' + (en ? 'Live' : 'В эфире') : (en ? 'Official broadcast on Rutube' : 'Официальный эфир на Rutube');
+    if (st) st.innerHTML = note ? '<span class="status-dot"></span>' + (en ? 'Backup stream on RUTUBE' : 'Резервный эфир на RUTUBE') : (en ? 'Official broadcast on Rutube' : 'Официальный эфир на Rutube');
+  }
+  function showExternal(id) {
+    var w = document.getElementById('player-wrap'); if (!w) return;
+    clear();
+    var link = document.createElement('a');
+    link.id = 'rtv-offline'; link.href = EXTERNAL[id][1]; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = en ? 'Open the broadcaster’s live stream ↗' : 'Открыть эфир телеканала ↗';
+    link.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;color:#fff;background:#15151d;border-radius:6px;z-index:60';
+    w.appendChild(link);
   }
   function bySlug(map, slug) { for (var k in map) if (map[k][0] === slug) return k; return null; }
   var fbTimer = 0, fbVideo = document.getElementById('video');
   function armFallback(id, stop) {
     clearTimeout(fbTimer);
     var v = document.getElementById('video') || fbVideo; if (!v) return;
-    var t0 = Date.now(), ms = RT_FALLBACK[id][2];
-    if (ms > 25000 && FAST_RT.indexOf(ccNow()) >= 0) ms = 25000;   // 04.12.2026: в этих странах запасной cinerama отключён в воркере — Rutube через 25 с
-    fbTimer = setTimeout(function () {
-      if (v.readyState >= 3 && !v.paused) return;
+    var ms = RT_FALLBACK[id] ? RT_FALLBACK[id][2] : 40000;
+    if (ms > 25000 && FAST_RT.indexOf(ccNow()) >= 0 && ['rossiya1', 'kultura', 'muztv'].indexOf(id) >= 0) ms = 25000;
+    var lastProgress = Date.now(), lastTime = v.currentTime, started = false;
+    function check() {
+      if (v.readyState >= 2 && !v.paused && v.currentTime !== lastTime) {
+        started = true; lastTime = v.currentTime; lastProgress = Date.now();
+      }
+      if (document.hidden || (started && v.paused)) lastProgress = Date.now();
+      if (Date.now() - lastProgress < (started ? 25000 : ms)) {
+        fbTimer = setTimeout(check, 1000);
+        return;
+      }
+      if (EXTERNAL[id]) { showExternal(id); return; }
       try { stop(); } catch (e) {}
       rutube(RT_FALLBACK[id][1], true, id);
-    }, ms);
-    v.addEventListener('playing', function onp() { if (Date.now() - t0 < ms + 1000) clearTimeout(fbTimer); v.removeEventListener('playing', onp); });
+    }
+    fbTimer = setTimeout(check, 1000);
   }
   // страница канала
   var m = location.pathname.match(/\/([a-z0-9-]+)\/(index\.html)?$/), slug = m && m[1], ov = document.getElementById('overlay');
   for (var id in OFF) if (OFF[id][0] === slug && ov) { ov.style.display = 'none'; show(id); status(); return; }
   var rm = bySlug(RT_MAIN, slug); if (rm && ov) { ov.style.display = 'none'; rutube(RT_MAIN[rm][1], false, rm); return; }
-  var rf = bySlug(RT_FALLBACK, slug);
+  var rf = bySlug(RT_FALLBACK, slug) || bySlug(EXTERNAL, slug);
   if (rf && ov && RT_DIRECT[rf]) geoThen(function (cc) { if (RT_DIRECT[rf].indexOf(cc) >= 0) { clearTimeout(fbTimer); ov.style.display = 'none'; try { window._hlsStopped = true; if (typeof hls !== 'undefined' && hls) hls.destroy(); } catch (e) {} rutube(RT_FALLBACK[rf][1], false, rf); } });
   if (rf && ov) {
     ov.addEventListener('click', function () {
@@ -132,7 +161,7 @@
       return;
     }
     if (!isRetry) clear();
-    if (ch && RT_FALLBACK[ch.id] && !isRetry) armFallback(ch.id, function () { window.stopStream(); });
+    if (ch && (RT_FALLBACK[ch.id] || EXTERNAL[ch.id]) && !isRetry) armFallback(ch.id, function () { window.stopStream(); });
     return orig.apply(this, arguments);
   };
   try { if (currentCh && (OFF[currentCh.id] || RT_MAIN[currentCh.id])) window.loadStream(currentCh); } catch (e) {}   // канал открыт по ссылке ещё до подмены
