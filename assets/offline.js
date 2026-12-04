@@ -9,6 +9,7 @@
   var ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT']], SPORT = [['viju-sport-live', 'Viju+ Sport', 'Viju+ Sport']];
   ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT'], ['pyatnica-live', 'Пятница!', 'Pyatnica']];
   var OFF = { rentv: ['ren-tv-live', 'РЕН ТВ', 'REN TV', ENT], matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };   // 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink)
+  var OFFICIAL = { rentv: 'https://rutube.ru/feeds/rentv/efir/', matchtv: 'https://matchtv.ru/video/channel/matchtv' };
   var RT_MAIN = { pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'], tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae'] };   // ТВ-3: cinerama почти не отдаёт видео
   // [страница, id эфира Rutube, ожидание кадра в мс]. Без своих запасных — 25 с; 01.12.2026: каналы с запасным HLS-источником — 55 с
   // (монитор переключает на первый запасной через 25 с, у него свои 25 с), т. е. эфир Rutube — второй запасной.
@@ -16,6 +17,7 @@
     tnt: ['tnt-live', '546602986e6a424d74d594876ddb3f04', 25000], moskva24: ['moskva-24-live', 'ca70d39eba2e8771358bbcb4bfbad860', 25000],
     rossiya1: ['rossiya-1-live', '2742a3c42be661ea732705f80adb7bdd', 55000], rossiya24: ['rossiya-24-live', 'ad6ba2e9e587406b29978b861b7b7dd1', 55000],
     kultura: ['kultura-live', 'd0c0d69362edfbe706cb82d973439bb5', 55000], zvezda: ['zvezda-live', '5ab908fccfac5bb43ef2b1e4182256b0', 55000],
+    ntv: ['ntv-live', 'c37cd74192c6bc3d6cd6077c0c4fd686', 25000], perviy: ['perviy-kanal-live', 'c58f502c7bb34a8fcdd976b221fca292', 25000],
     muztv: ['muz-tv-live', 'df6fe73494a26f74da51573fd97b9baa', 55000] };
   // 02.12.2026: страны, где HLS-источники канала не работают вообще — эфир Rutube сразу, без ожидания (мониторинг 01–02.12, «Россия 1»: FR 6 удачных / 69 неудачных
   // на всех шагах, CZ 7/13, BG 6/12: smotrim там закрыт, а запасной cinerama почти не отдаёт видео). Rutube Россия 1 из этих стран открывается (манифест 0,1–0,7 с).
@@ -38,13 +40,19 @@
     d.innerHTML = '<div style="color:#e8e8f2;font-size:15px;max-width:520px;line-height:1.45">' +
       (en ? c[2] + ' is temporarily unavailable: its stream source is not responding. Watch meanwhile:' : c[1] + ' временно недоступен: источник трансляции не отвечает. Пока можно посмотреть:') +
       '</div><div>' + links + '</div>';
+    var a = document.createElement('a');
+    a.href = OFFICIAL[id]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.style.color = '#e8e8f2';
+    a.textContent = en ? 'Open official live stream' : 'Открыть официальный эфир';
+    d.appendChild(a);
     return d;
   }
-  function clear() { var o = document.getElementById('rtv-offline'); if (o) o.parentNode.removeChild(o); }
+  var cancelRutube = null;
+  function clear() { if (cancelRutube) { cancelRutube(); cancelRutube = null; } var o = document.getElementById('rtv-offline'); if (o) o.parentNode.removeChild(o); }
   function show(id) { var w = document.getElementById('player-wrap'); if (!w) return; clear(); w.appendChild(box(id)); }
   function status() { var st = document.getElementById('status'); if (st) st.textContent = STATUS; }
   // 02.12.2026: отчёт мониторингу о запуске эфира Rutube: плеер Rutube шлёт postMessage (player:playOptionsLoaded с acl_access.allowed, player:changeState playing).
-  // Удача — canPlay / реклама / «playing»; неудача — доступ закрыт по стране (acl_access.allowed=false) или нет «playing» за 20 с. Хост в отчёте: rutube.ru
+  // Успех фиксируем при playing. Закрытие плеера отменяет измерение.
   function watchRutube(f, chid) {
     var t0 = Date.now(), done = false;
     function rep(ok, code) {
@@ -52,15 +60,15 @@
       try { window.rtvMonSend && window.rtvMonSend(ok ? { c: chid, o: 1, k: 's', w: 'rutube.ru', x: 'rutube.ru', t: Date.now() - t0 } : { c: chid, o: 0, k: 's', e: code, h: 0, x: 'rutube.ru', w: 'rutube.ru' }); } catch (e) {}
     }
     function on(e) {
-      if (!f.contentWindow || e.source !== f.contentWindow) return;
+      if (e.origin !== 'https://rutube.ru' || !f.contentWindow || e.source !== f.contentWindow) return;
       var d = e.data; try { if (typeof d === 'string') d = JSON.parse(d); } catch (x) { return; }
       if (!d || !d.type) return;
       if (d.type === 'player:playOptionsLoaded' && d.data && d.data.playOptions && d.data.playOptions.acl_access && d.data.playOptions.acl_access.allowed === false) rep(false, 'rt_blocked');
-      // перед эфиром Rutube показывает свой рекламный ролик (состояние advert) — плеер при этом рабочий, «playing» приходит только после ролика
-      else if (d.type === 'player:canPlay' || (d.type === 'player:changeState' && d.data && (d.data.state === 'playing' || d.data.state === 'advert'))) rep(true);
+      else if (d.type === 'player:changeState' && d.data && d.data.state === 'playing') rep(true);
     }
-    var tm = setTimeout(function () { rep(false, 'rt_timeout'); }, 20000);
+    var tm = setTimeout(function () { rep(false, 'rt_timeout'); }, 40000);
     window.addEventListener('message', on);
+    return function () { done = true; clearTimeout(tm); window.removeEventListener('message', on); };
   }
   function rutube(rid, note, chid) {
     var w = document.getElementById('player-wrap'); if (!w) return; clear();
@@ -69,12 +77,12 @@
     d.innerHTML = '<iframe src="https://rutube.ru/play/embed/' + rid + '" style="position:absolute;inset:0;width:100%;height:100%;border:0" ' +
       'allow="clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>';
     w.appendChild(d);
-    if (chid) watchRutube(d.querySelector('iframe'), chid);
+    if (chid) cancelRutube = watchRutube(d.querySelector('iframe'), chid);
     // 01.12.2026: запасной эфир включается сразу, без подписи (по просьбе владельца): команда воспроизведения плееру Rutube (его postMessage API);
     // зритель уже нажимал «смотреть», поэтому браузер разрешает автозапуск через allow="autoplay".
     var f = d.querySelector('iframe'), n = 0;
     f.addEventListener('load', function () {
-      var iv = setInterval(function () { try { f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), '*'); } catch (e) {} if (++n > 10) clearInterval(iv); }, 700);
+      var iv = setInterval(function () { try { f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), 'https://rutube.ru'); } catch (e) {} if (++n > 10) clearInterval(iv); }, 700);
     });
     var st = document.getElementById('status');
     if (st) st.innerHTML = note ? '<span class="status-dot"></span>' + (en ? 'Live' : 'В эфире') : (en ? 'Official broadcast on Rutube' : 'Официальный эфир на Rutube');
