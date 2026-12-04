@@ -116,6 +116,24 @@
     var st = document.getElementById('status');
     if (st) st.innerHTML = note ? '<span class="status-dot"></span>' + (en ? 'Backup stream on RUTUBE' : 'Резервный эфир на RUTUBE') : (en ? 'Official broadcast on Rutube' : 'Официальный эфир на Rutube');
   }
+  function showRodnoePlayer(id) {
+    var w = document.getElementById('player-wrap'); if (!w) return;
+    clear();
+    var panel = document.createElement('div'); panel.id = 'rtv-offline'; panel.dataset.channel = id;
+    panel.style.cssText = 'position:absolute;inset:0;z-index:60;background:#15151d;display:flex;flex-direction:column';
+    var link = rodnoeLink(id); link.style.cssText = 'color:#fff;padding:6px 12px;align-self:flex-end';
+    var frame = document.createElement('iframe');
+    frame.src = link.href;
+    frame.title = en ? 'Music of the First on RodnoeTV' : 'Музыка Первого на РодноеТВ';
+    frame.setAttribute('allow', 'autoplay; fullscreen');
+    frame.setAttribute('allowfullscreen', '');
+    frame.style.cssText = 'width:100%;flex:1;min-height:0;border:0';
+    panel.appendChild(link);
+    panel.appendChild(frame);
+    w.appendChild(panel);
+    var st = document.getElementById('status');
+    if (st) st.textContent = en ? 'Backup player on RodnoeTV' : 'Резервный плеер РодноеТВ';
+  }
   function showExternal(id) {
     var w = document.getElementById('player-wrap'); if (!w) return;
     clear();
@@ -140,6 +158,11 @@
       if (document.hidden || (started && v.paused)) lastProgress = Date.now();
       if (Date.now() - lastProgress < (started ? 25000 : ms)) {
         fbTimer = setTimeout(check, 1000);
+        return;
+      }
+      if (id === 'muzykaPervogo') {
+        try { stop(); } catch (e) {}
+        showRodnoePlayer(id);
         return;
       }
       if (!RT_FALLBACK[id]) { showExternal(id); return; }
@@ -170,6 +193,8 @@
   window.loadStream = function (ch, isRetry) {
     if (!isRetry) clearTimeout(fbTimer);
     if (ch && RT_MAIN[ch.id]) { try { window.stopStream(); } catch (e) {} rutube(RT_MAIN[ch.id][1], false, ch.id); return; }
+    var backup = document.getElementById('rtv-offline');
+    if (ch && isRetry && backup && backup.dataset.channel === ch.id) return;
     if (ch && RT_FALLBACK[ch.id] && isRetry && document.querySelector('#rtv-offline iframe')) return;   // эфир Rutube уже показан — повторные попытки нашего потока не нужны
     if (ch && RT_DIRECT[ch.id] && RT_DIRECT[ch.id].indexOf(ccNow()) >= 0) { try { window.stopStream(); } catch (e) {} rutube(RT_FALLBACK[ch.id][1], false, ch.id); return; }
     if (ch && OFF[ch.id]) {
