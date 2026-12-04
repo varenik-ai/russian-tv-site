@@ -10,6 +10,8 @@
   ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT'], ['pyatnica-live', 'Пятница!', 'Pyatnica']];
   var OFF = { rentv: ['ren-tv-live', 'РЕН ТВ', 'REN TV', ENT], matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };   // 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink)
   var OFFICIAL = { rentv: 'https://rutube.ru/feeds/rentv/efir/', matchtv: 'https://matchtv.ru/video/channel/matchtv' };
+  var RODNOE = { muzykaPervogo: ['muzyka-pervogo-live', 'muzyka-pervogo'], domkino: ['dom-kino-live', 'dom-kino'],
+    rossiya1: ['rossiya-1-live', 'rossiya-1'], ntv: ['ntv-live', 'ntv'], rentv: ['ren-tv-live', 'ren-tv'] };
   var EXTERNAL = { spb: ['sankt-peterburg-live', 'https://tvspb.ru/live/'], karusel: ['karusel-live', 'https://www.karusel-tv.ru/live'] };
   var RT_MAIN = { pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'], tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae'] };   // ТВ-3: cinerama почти не отдаёт видео
   // [страница, id эфира Rutube, ожидание кадра в мс]. Без своих запасных — 25 с; 01.12.2026: каналы с запасным HLS-источником — 55 с
@@ -32,6 +34,16 @@
   }
   var en = /^\/en(\/|$)/.test(location.pathname);
   var STATUS = en ? 'Stream temporarily unavailable' : 'Трансляция временно недоступна';
+  function externalLink(url, label) {
+    var a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = label;
+    return a;
+  }
+  function rodnoeLink(id) {
+    return externalLink('https://rodnoetv.com/telekanal/' + RODNOE[id][1],
+      en ? 'Watch on RodnoeTV ↗' : 'Смотреть на РодноеТВ ↗');
+  }
   function box(id) {
     var c = OFF[id], d = document.createElement('div'); d.id = 'rtv-offline';
     d.style.cssText = 'position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;text-align:center;background:#0d0d14';
@@ -46,6 +58,9 @@
     a.style.color = '#e8e8f2';
     a.textContent = en ? 'Open official live stream' : 'Открыть официальный эфир';
     d.appendChild(a);
+    if (RODNOE[id]) {
+      var backup = rodnoeLink(id); backup.style.color = '#e8e8f2'; d.appendChild(backup);
+    }
     return d;
   }
   var cancelRutube = null;
@@ -80,12 +95,15 @@
       'allow="clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>';
     w.appendChild(d);
     if (chid) cancelRutube = watchRutube(d.querySelector('iframe'), chid, function () {
-      var link = document.createElement('a');
-      link.href = 'https://rutube.ru/live/video/' + rid + '/';
-      link.target = '_blank'; link.rel = 'noopener noreferrer';
-      link.textContent = en ? 'Open on RUTUBE ↗' : 'Открыть на RUTUBE ↗';
-      link.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;color:#fff;background:#15151d;border-radius:6px;z-index:1';
-      d.appendChild(link);
+      var choices = document.createElement('div');
+      choices.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;background:#15151d;border-radius:6px;z-index:1;display:flex;flex-wrap:wrap;gap:12px';
+      var link = externalLink('https://rutube.ru/live/video/' + rid + '/',
+        en ? 'Open on RUTUBE ↗' : 'Открыть на RUTUBE ↗');
+      link.style.color = '#fff'; choices.appendChild(link);
+      if (RODNOE[chid]) {
+        var backup = rodnoeLink(chid); backup.style.color = '#fff'; choices.appendChild(backup);
+      }
+      d.appendChild(choices);
       var status = document.getElementById('status');
       if (status) status.textContent = en ? 'Waiting for the backup stream' : 'Ожидаем резервный эфир';
     });
@@ -101,9 +119,9 @@
   function showExternal(id) {
     var w = document.getElementById('player-wrap'); if (!w) return;
     clear();
-    var link = document.createElement('a');
-    link.id = 'rtv-offline'; link.href = EXTERNAL[id][1]; link.target = '_blank'; link.rel = 'noopener noreferrer';
-    link.textContent = en ? 'Open the broadcaster’s live stream ↗' : 'Открыть эфир телеканала ↗';
+    var link = RODNOE[id] ? rodnoeLink(id) : externalLink(EXTERNAL[id][1],
+      en ? 'Open the broadcaster’s live stream ↗' : 'Открыть эфир телеканала ↗');
+    link.id = 'rtv-offline';
     link.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;color:#fff;background:#15151d;border-radius:6px;z-index:60';
     w.appendChild(link);
   }
@@ -124,7 +142,7 @@
         fbTimer = setTimeout(check, 1000);
         return;
       }
-      if (EXTERNAL[id]) { showExternal(id); return; }
+      if (!RT_FALLBACK[id]) { showExternal(id); return; }
       try { stop(); } catch (e) {}
       rutube(RT_FALLBACK[id][1], true, id);
     }
@@ -134,7 +152,7 @@
   var m = location.pathname.match(/\/([a-z0-9-]+)\/(index\.html)?$/), slug = m && m[1], ov = document.getElementById('overlay');
   for (var id in OFF) if (OFF[id][0] === slug && ov) { ov.style.display = 'none'; show(id); status(); return; }
   var rm = bySlug(RT_MAIN, slug); if (rm && ov) { ov.style.display = 'none'; rutube(RT_MAIN[rm][1], false, rm); return; }
-  var rf = bySlug(RT_FALLBACK, slug) || bySlug(EXTERNAL, slug);
+  var rf = bySlug(RT_FALLBACK, slug) || bySlug(EXTERNAL, slug) || bySlug(RODNOE, slug);
   if (rf && ov && RT_DIRECT[rf]) geoThen(function (cc) { if (RT_DIRECT[rf].indexOf(cc) >= 0) { clearTimeout(fbTimer); ov.style.display = 'none'; try { window._hlsStopped = true; if (typeof hls !== 'undefined' && hls) hls.destroy(); } catch (e) {} rutube(RT_FALLBACK[rf][1], false, rf); } });
   if (rf && ov) {
     ov.addEventListener('click', function () {
@@ -161,7 +179,7 @@
       return;
     }
     if (!isRetry) clear();
-    if (ch && (RT_FALLBACK[ch.id] || EXTERNAL[ch.id]) && !isRetry) armFallback(ch.id, function () { window.stopStream(); });
+    if (ch && (RT_FALLBACK[ch.id] || EXTERNAL[ch.id] || RODNOE[ch.id]) && !isRetry) armFallback(ch.id, function () { window.stopStream(); });
     return orig.apply(this, arguments);
   };
   try { if (currentCh && (OFF[currentCh.id] || RT_MAIN[currentCh.id])) window.loadStream(currentCh); } catch (e) {}   // канал открыт по ссылке ещё до подмены
