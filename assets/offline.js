@@ -87,7 +87,7 @@
     window.addEventListener('message', on);
     return function () { done = true; clearTimeout(tm); window.removeEventListener('message', on); };
   }
-  function rutube(rid, note, chid) {
+  function rutube(rid, note, chid, onFailure) {
     var w = document.getElementById('player-wrap'); if (!w) return; clear();
     var d = document.createElement('div'); d.id = 'rtv-offline';
     d.style.cssText = 'position:absolute;inset:0;z-index:60;background:#000';
@@ -95,6 +95,8 @@
       'allow="clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>';
     w.appendChild(d);
     if (chid) cancelRutube = watchRutube(d.querySelector('iframe'), chid, function () {
+      if (!d.isConnected) return;
+      if (onFailure) { clear(); onFailure(); return; }
       var choices = document.createElement('div');
       choices.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;background:#15151d;border-radius:6px;z-index:1;display:flex;flex-wrap:wrap;gap:12px';
       var link = externalLink('https://rutube.ru/live/video/' + rid + '/',
@@ -111,7 +113,10 @@
     // зритель уже нажимал «смотреть», поэтому браузер разрешает автозапуск через allow="autoplay".
     var f = d.querySelector('iframe'), n = 0;
     f.addEventListener('load', function () {
-      var iv = setInterval(function () { try { f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), 'https://rutube.ru'); } catch (e) {} if (++n > 10) clearInterval(iv); }, 700);
+      var iv = setInterval(function () {
+        if (!d.isConnected || ++n > 10) { clearInterval(iv); return; }
+        try { f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), 'https://rutube.ru'); } catch (e) {}
+      }, 700);
     });
     var st = document.getElementById('status');
     if (st) st.innerHTML = note ? '<span class="status-dot"></span>' + (en ? 'Backup stream on RUTUBE' : 'Резервный эфир на RUTUBE') : (en ? 'Official broadcast on Rutube' : 'Официальный эфир на Rutube');
@@ -176,7 +181,16 @@
   for (var id in OFF) if (OFF[id][0] === slug && ov) { ov.style.display = 'none'; show(id); status(); return; }
   var rm = bySlug(RT_MAIN, slug); if (rm && ov) { ov.style.display = 'none'; rutube(RT_MAIN[rm][1], false, rm); return; }
   var rf = bySlug(RT_FALLBACK, slug) || bySlug(EXTERNAL, slug) || bySlug(RODNOE, slug);
-  if (rf && ov && RT_DIRECT[rf]) geoThen(function (cc) { if (RT_DIRECT[rf].indexOf(cc) >= 0) { clearTimeout(fbTimer); ov.style.display = 'none'; try { window._hlsStopped = true; if (typeof hls !== 'undefined' && hls) hls.destroy(); } catch (e) {} rutube(RT_FALLBACK[rf][1], false, rf); } });
+  if (rf && ov && RT_DIRECT[rf]) geoThen(function (cc) {
+    if (RT_DIRECT[rf].indexOf(cc) < 0 || ov.style.display === 'none') return;
+    clearTimeout(fbTimer);
+    ov.style.display = 'none';
+    rutube(RT_FALLBACK[rf][1], false, rf, function () {
+      window._hlsStopped = false;
+      if (typeof window.startStream === 'function') window.startStream();
+      else ov.style.display = '';
+    });
+  });
   if (rf && ov) {
     ov.addEventListener('click', function () {
       armFallback(rf, function () {
@@ -196,7 +210,14 @@
     var backup = document.getElementById('rtv-offline');
     if (ch && isRetry && backup && backup.dataset.channel === ch.id) return;
     if (ch && RT_FALLBACK[ch.id] && isRetry && document.querySelector('#rtv-offline iframe')) return;   // эфир Rutube уже показан — повторные попытки нашего потока не нужны
-    if (ch && RT_DIRECT[ch.id] && RT_DIRECT[ch.id].indexOf(ccNow()) >= 0) { try { window.stopStream(); } catch (e) {} rutube(RT_FALLBACK[ch.id][1], false, ch.id); return; }
+    if (ch && !isRetry && RT_DIRECT[ch.id] && RT_DIRECT[ch.id].indexOf(ccNow()) >= 0) {
+      try { window.stopStream(); } catch (e) {}
+      var player = this;
+      rutube(RT_FALLBACK[ch.id][1], false, ch.id, function () {
+        if (typeof currentCh === 'undefined' || currentCh === ch) orig.call(player, ch);
+      });
+      return;
+    }
     if (ch && OFF[ch.id]) {
       try { window.stopStream(); } catch (e) {}
       show(ch.id);
