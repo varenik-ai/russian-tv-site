@@ -8,7 +8,7 @@
 (function () {
   var ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT']], SPORT = [['viju-sport-live', 'Viju+ Sport', 'Viju+ Sport']];
   ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT'], ['pyatnica-live', 'Пятница!', 'Pyatnica']];
-  var OFF = { rentv: ['ren-tv-live', 'РЕН ТВ', 'REN TV', ENT], matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };   // 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink)
+  var OFF = { matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };   // 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink)
   var OFFICIAL = { rentv: 'https://rutube.ru/feeds/rentv/efir/', matchtv: 'https://matchtv.ru/video/channel/matchtv' };
   var RODNOE = { muzykaPervogo: ['muzyka-pervogo-live', 'muzyka-pervogo'], domkino: ['dom-kino-live', 'dom-kino'],
     rossiya1: ['rossiya-1-live', 'rossiya-1'], ntv: ['ntv-live', 'ntv'], rentv: ['ren-tv-live', 'ren-tv'] };
