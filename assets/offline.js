@@ -181,23 +181,38 @@
   for (var id in OFF) if (OFF[id][0] === slug && ov) { ov.style.display = 'none'; show(id); status(); return; }
   var rm = bySlug(RT_MAIN, slug); if (rm && ov) { ov.style.display = 'none'; rutube(RT_MAIN[rm][1], false, rm); return; }
   var rf = bySlug(RT_FALLBACK, slug) || bySlug(EXTERNAL, slug) || bySlug(RODNOE, slug);
-  if (rf && ov && RT_DIRECT[rf]) geoThen(function (cc) {
-    if (RT_DIRECT[rf].indexOf(cc) < 0 || ov.style.display === 'none') return;
-    clearTimeout(fbTimer);
-    ov.style.display = 'none';
-    rutube(RT_FALLBACK[rf][1], false, rf, function () {
-      window._hlsStopped = false;
-      if (typeof window.startStream === 'function') window.startStream();
-      else ov.style.display = '';
-    });
-  });
   if (rf && ov) {
-    ov.addEventListener('click', function () {
-      armFallback(rf, function () {
-        try { window._hlsStopped = true; } catch (e) {}
-        try { if (typeof hls !== 'undefined' && hls) hls.destroy(); } catch (e) {}
-        try { var v = document.getElementById('video'); v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
-      });
+    function stopChannelStream() {
+      window._hlsStopped = true;
+      try { if (typeof hls !== 'undefined' && hls) hls.destroy(); } catch (e) {}
+      try { var v = document.getElementById('video'); v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+    }
+    var country = ccNow(), waitingForCountry = null;
+    if (RT_DIRECT[rf]) geoThen(function (cc) {
+      country = cc;
+      if (waitingForCountry) waitingForCountry(cc);
+    });
+    ov.addEventListener('click', function (event) {
+      if (!RT_DIRECT[rf] || typeof window.startStream !== 'function') {
+        armFallback(rf, stopChannelStream);
+        return;
+      }
+      event.stopImmediatePropagation();
+      if (waitingForCountry) return;
+      ov.style.display = 'none';
+      function start(cc) {
+        clearTimeout(timer);
+        waitingForCountry = null;
+        if (RT_DIRECT[rf].indexOf(cc) >= 0) {
+          rutube(RT_FALLBACK[rf][1], false, rf, window.startStream);
+        } else {
+          armFallback(rf, stopChannelStream);
+          window.startStream();
+        }
+      }
+      if (country) { start(country); return; }
+      var timer = setTimeout(function () { start(''); }, 1200);
+      waitingForCountry = start;
     }, true);
     return;
   }
