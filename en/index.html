@@ -81,7 +81,9 @@
   ]
 }</script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.15/hls.min.js"></script>
-<script defer src="/assets/monitor.js?v=25"></script>
+<script defer src="/assets/monitor.js?v=28"></script>
+<script defer src="/assets/mp2-decoder.js?v=1"></script>
+<script defer src="/assets/mp2-audio.js?v=2"></script>
   <script defer src="/assets/direct.js?v=3"></script>
   <script src="/player-config.js" onerror="window._playerReady=false"></script>
   <style>
@@ -756,7 +758,10 @@ function loadStream(ch, isRetry) {
   var url = _currentProxy() + '/stream?channel=' + ch.id;
   // НТВ: на iPhone/iPad играем встроенным плеером Apple (официальный источник cdn.ntv.ru без CORS, см. воркер /stream?native=1)
   if (Hls.isSupported() && !(ch.id === 'ntv' && /iPhone|iPad|iPod/.test(navigator.userAgent) && video.canPlayType('application/vnd.apple.mpegurl'))) {
-    hls = new Hls(Object.assign({ startLevel:0, liveSyncDurationCount:3, enableWorker:true, backBufferLength:30, manifestLoadingMaxRetry:2, fragLoadingMaxRetry:3, levelLoadingMaxRetry:2 }, ch.id === 'ntv' ? { liveSyncDurationCount:8, maxBufferLength:60, maxMaxBufferLength:90, fragLoadingTimeOut:30000, fragLoadingMaxRetry:6, abrEwmaDefaultEstimate:500000 } : {})); // НТВ: больший запас буфера, источник отдаёт сегменты неравномерно
+    var config = Object.assign({ startLevel:0, liveSyncDurationCount:3, enableWorker:true, backBufferLength:30, manifestLoadingMaxRetry:2, fragLoadingMaxRetry:3, levelLoadingMaxRetry:2 }, ch.id === 'ntv' ? { liveSyncDurationCount:8, maxBufferLength:60, maxMaxBufferLength:90, fragLoadingTimeOut:30000, fragLoadingMaxRetry:6, abrEwmaDefaultEstimate:500000 } : {});
+    if (ch.id === 'rentv' && window.MP2Audio && window.MP2Decoder && window.MP2Audio.attach(video)) config.fLoader = window.MP2Audio.loader(Hls);
+    hls = new Hls(config);
+    if (config.fLoader) hls.on(Hls.Events.MANIFEST_LOADING, function () { window.MP2Audio.attach(video); }); // НТВ: больший запас буфера, источник отдаёт сегменты неравномерно
     hls.loadSource(url); hls.attachMedia(video);
     try { window.rtvQuality && rtvQuality.attach(hls, video); } catch (e) {}
     hls.on(Hls.Events.MANIFEST_PARSED, function() {
@@ -959,6 +964,6 @@ buildRecent();
 <script defer src="/assets/player-ui.js?v=6"></script>
 <script defer src="/assets/cast.js?v=5"></script>
 <script defer src="/assets/quality.js?v=9"></script>
-<script defer src="/assets/offline.js?v=17"></script>
+<script defer src="/assets/offline.js?v=18"></script>
 </body>
 </html>
