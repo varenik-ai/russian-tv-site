@@ -18,9 +18,9 @@
   // (монитор переключает на первый запасной через 25 с, у него свои 25 с), т. е. эфир Rutube — второй запасной.
   var RT_FALLBACK = { pyatyy: ['pyatyy-kanal-live', 'b2b32a7d6f2323f3a113ff44b0404bf2', 25000], soloviev: ['soloviev-live', 'c9b87c0b00cfff9b37f95b9c8e4eed42', 25000], mir: ['mir-live', 'afef67d151b5a607dee1ef0aa299a52c', 25000],
     tnt: ['tnt-live', '546602986e6a424d74d594876ddb3f04', 25000], moskva24: ['moskva-24-live', 'ca70d39eba2e8771358bbcb4bfbad860', 25000],
-    rossiya1: ['rossiya-1-live', '2742a3c42be661ea732705f80adb7bdd', 55000], rossiya24: ['rossiya-24-live', 'ad6ba2e9e587406b29978b861b7b7dd1', 55000],
+    rossiya1: ['rossiya-1-live', '2742a3c42be661ea732705f80adb7bdd', 18000], rossiya24: ['rossiya-24-live', 'ad6ba2e9e587406b29978b861b7b7dd1', 25000],
     kultura: ['kultura-live', 'd0c0d69362edfbe706cb82d973439bb5', 55000], zvezda: ['zvezda-live', '5ab908fccfac5bb43ef2b1e4182256b0', 55000],
-    ntv: ['ntv-live', 'c37cd74192c6bc3d6cd6077c0c4fd686', 25000], perviy: ['perviy-kanal-live', 'c58f502c7bb34a8fcdd976b221fca292', 25000],
+    ntv: ['ntv-live', 'c37cd74192c6bc3d6cd6077c0c4fd686', 18000], perviy: ['perviy-kanal-live', 'c58f502c7bb34a8fcdd976b221fca292', 25000],
     muztv: ['muz-tv-live', 'df6fe73494a26f74da51573fd97b9baa', 55000] };
   // 02.12.2026: страны, где HLS-источники канала не работают вообще — эфир Rutube сразу, без ожидания (мониторинг 01–02.12, «Россия 1»: FR 6 удачных / 69 неудачных
   // на всех шагах, CZ 7/13, BG 6/12: smotrim там закрыт, а запасной cinerama почти не отдаёт видео). Rutube Россия 1 из этих стран открывается (манифест 0,1–0,7 с).
