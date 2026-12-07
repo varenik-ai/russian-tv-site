@@ -13,7 +13,7 @@
   var RODNOE = { muzykaPervogo: ['muzyka-pervogo-live', 'muzyka-pervogo'], domkino: ['dom-kino-live', 'dom-kino'],
     rossiya1: ['rossiya-1-live', 'rossiya-1'], ntv: ['ntv-live', 'ntv'], rentv: ['ren-tv-live', 'ren-tv'] };
   var EXTERNAL = { spb: ['sankt-peterburg-live', 'https://tvspb.ru/live/'], karusel: ['karusel-live', 'https://www.karusel-tv.ru/live'] };
-  var RT_MAIN = { pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'], tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae'] };   // ТВ-3: cinerama почти не отдаёт видео
+  var RT_MAIN = { prima: ['prima-live', '3fd26103b82508289ef7b7f60c77d9c8'], pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'], tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae'] };   // ТВ-3: cinerama почти не отдаёт видео
   // [страница, id эфира Rutube, ожидание кадра в мс]. Без своих запасных — 25 с; 01.12.2026: каналы с запасным HLS-источником — 55 с
   // (монитор переключает на первый запасной через 25 с, у него свои 25 с), т. е. эфир Rutube — второй запасной.
   var RT_FALLBACK = { pyatyy: ['pyatyy-kanal-live', 'b2b32a7d6f2323f3a113ff44b0404bf2', 25000], soloviev: ['soloviev-live', 'c9b87c0b00cfff9b37f95b9c8e4eed42', 25000], mir: ['mir-live', 'afef67d151b5a607dee1ef0aa299a52c', 25000],
