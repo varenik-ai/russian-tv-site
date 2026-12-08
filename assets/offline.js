@@ -144,16 +144,24 @@
     clear();
     var link = RODNOE[id] ? rodnoeLink(id) : externalLink(EXTERNAL[id][1],
       en ? 'Open the broadcaster’s live stream ↗' : 'Открыть эфир телеканала ↗');
-    link.id = 'rtv-offline';
-    link.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;color:#fff;background:#15151d;border-radius:6px;z-index:60';
-    w.appendChild(link);
+    var panel = document.createElement('div');
+    panel.id = 'rtv-offline';
+    panel.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;color:#fff;background:#15151d;border-radius:6px;z-index:60;display:flex;flex-wrap:wrap;gap:8px';
+    link.style.color = 'inherit';
+    panel.appendChild(link);
+    if (OFFICIAL[id]) {
+      var official = externalLink(OFFICIAL[id], en ? 'Open official live stream ↗' : 'Открыть официальный эфир ↗');
+      official.style.color = 'inherit';
+      panel.appendChild(official);
+    }
+    w.appendChild(panel);
   }
   function bySlug(map, slug) { for (var k in map) if (map[k][0] === slug) return k; return null; }
   var fbTimer = 0, fbVideo = document.getElementById('video');
   function armFallback(id, stop) {
     clearTimeout(fbTimer);
     var v = document.getElementById('video') || fbVideo; if (!v) return;
-    var ms = RT_FALLBACK[id] ? RT_FALLBACK[id][2] : 40000;
+    var ms = RT_FALLBACK[id] ? RT_FALLBACK[id][2] : id === 'rentv' ? 12000 : 40000;
     if (ms > 25000 && FAST_RT.indexOf(ccNow()) >= 0 && ['rossiya1', 'kultura', 'muztv'].indexOf(id) >= 0) ms = 25000;
     var lastProgress = Date.now(), lastTime = v.currentTime, started = false;
     function check() {
