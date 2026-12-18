@@ -10,8 +10,9 @@
   ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT'], ['pyatnica-live', 'Пятница!', 'Pyatnica']];
   var OFF = { matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };   // 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink)
   var OFFICIAL = { rentv: 'https://rutube.ru/feeds/rentv/efir/', matchtv: 'https://matchtv.ru/video/channel/matchtv' };
-  var RODNOE = { istoriya: ['istoriya-live', 'istoriya'], viju: ['viju-tv-live', 'viju-tv1000'], kinokomediya: ['kinokomediya-live', 'viju-plus-premiere'], vijuSport: ['viju-sport-live', 'viju-plus-sport'], planeta: ['zhivaya-planeta-live', 'zhivaya-planeta'], zhivotnye: ['domashnie-zhivotnye-live', 'domashnie-zhivotnye'], zdorovoe: ['zdorovoe-tv-live', 'zdorovoe-tv'], muzykaPervogo: ['muzyka-pervogo-live', 'muzyka-pervogo'], domkino: ['dom-kino-live', 'dom-kino'],
+  var RODNOE = { viju: ['viju-tv-live', 'viju-tv1000'], kinokomediya: ['kinokomediya-live', 'viju-plus-premiere'], vijuSport: ['viju-sport-live', 'viju-plus-sport'], zhivotnye: ['domashnie-zhivotnye-live', 'domashnie-zhivotnye'], zdorovoe: ['zdorovoe-tv-live', 'zdorovoe-tv'], muzykaPervogo: ['muzyka-pervogo-live', 'muzyka-pervogo'], domkino: ['dom-kino-live', 'dom-kino'],
     rossiya1: ['rossiya-1-live', 'rossiya-1'], ntv: ['ntv-live', 'ntv'], rentv: ['ren-tv-live', 'ren-tv'] };
+  var RODNOE_EMBED = { muzykaPervogo: true, viju: true, kinokomediya: true, vijuSport: true };
   var EXTERNAL = { spb: ['sankt-peterburg-live', 'https://tvspb.ru/live/'], karusel: ['karusel-live', 'https://www.karusel-tv.ru/live'] };
   var RT_MAIN = { prima: ['prima-live', '3fd26103b82508289ef7b7f60c77d9c8'], pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'], tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae'] };   // ТВ-3: cinerama почти не отдаёт видео
   // [страница, id эфира Rutube, ожидание кадра в мс]. Без своих запасных — 25 с; 01.12.2026: каналы с запасным HLS-источником — 55 с
@@ -129,7 +130,7 @@
     var link = rodnoeLink(id); link.style.cssText = 'color:#fff;padding:6px 12px;align-self:flex-end';
     var frame = document.createElement('iframe');
     frame.src = link.href;
-    frame.title = en ? 'Music of the First on RodnoeTV' : 'Музыка Первого на РодноеТВ';
+    frame.title = en ? 'Backup player on RodnoeTV' : 'Резервный плеер РодноеТВ';
     frame.setAttribute('allow', 'autoplay; fullscreen');
     frame.setAttribute('allowfullscreen', '');
     frame.style.cssText = 'width:100%;flex:1;min-height:0;border:0';
@@ -161,7 +162,7 @@
   function armFallback(id, stop) {
     clearTimeout(fbTimer);
     var v = document.getElementById('video') || fbVideo; if (!v) return;
-    var ms = RT_FALLBACK[id] ? RT_FALLBACK[id][2] : id === 'rentv' ? 12000 : 40000;
+    var ms = RT_FALLBACK[id] ? RT_FALLBACK[id][2] : (id === 'rentv' || (RODNOE_EMBED[id] && id !== 'muzykaPervogo')) ? 12000 : 40000;
     if (ms > 25000 && FAST_RT.indexOf(ccNow()) >= 0 && ['rossiya1', 'kultura', 'muztv'].indexOf(id) >= 0) ms = 25000;
     var lastProgress = Date.now(), lastTime = v.currentTime, started = false;
     function check() {
@@ -173,7 +174,7 @@
         fbTimer = setTimeout(check, 1000);
         return;
       }
-      if (id === 'muzykaPervogo') {
+      if (RODNOE_EMBED[id]) {
         try { stop(); } catch (e) {}
         showRodnoePlayer(id);
         return;
