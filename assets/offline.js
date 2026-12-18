@@ -12,7 +12,7 @@
   var OFFICIAL = { rentv: 'https://rutube.ru/feeds/rentv/efir/', matchtv: 'https://matchtv.ru/video/channel/matchtv' };
   var RODNOE = { viju: ['viju-tv-live', 'viju-tv1000'], kinokomediya: ['kinokomediya-live', 'viju-plus-premiere'], vijuSport: ['viju-sport-live', 'viju-plus-sport'], zhivotnye: ['domashnie-zhivotnye-live', 'domashnie-zhivotnye'], zdorovoe: ['zdorovoe-tv-live', 'zdorovoe-tv'], muzykaPervogo: ['muzyka-pervogo-live', 'muzyka-pervogo'], domkino: ['dom-kino-live', 'dom-kino'],
     rossiya1: ['rossiya-1-live', 'rossiya-1'], ntv: ['ntv-live', 'ntv'], rentv: ['ren-tv-live', 'ren-tv'] };
-  var RODNOE_EMBED = { muzykaPervogo: true, viju: true, kinokomediya: true, vijuSport: true };
+  var RODNOE_EMBED = { muzykaPervogo: true, viju: true, kinokomediya: true, vijuSport: true, zdorovoe: true, zhivotnye: true };
   var EXTERNAL = { spb: ['sankt-peterburg-live', 'https://tvspb.ru/live/'], karusel: ['karusel-live', 'https://www.karusel-tv.ru/live'] };
   var RT_MAIN = { prima: ['prima-live', '3fd26103b82508289ef7b7f60c77d9c8'], pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'], tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae'] };   // ТВ-3: cinerama почти не отдаёт видео
   // [страница, id эфира Rutube, ожидание кадра в мс]. Без своих запасных — 25 с; 01.12.2026: каналы с запасным HLS-источником — 55 с
