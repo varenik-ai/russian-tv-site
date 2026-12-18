@@ -74,7 +74,7 @@
     var t0 = Date.now(), done = false;
     function rep(ok, code) {
       if (done) return; done = true; clearTimeout(tm); window.removeEventListener('message', on);
-      if (!ok) onFailure();
+      if (!ok) onFailure(code);
       try { window.rtvMonSend && window.rtvMonSend(ok ? { c: chid, o: 1, k: 's', w: 'rutube.ru', x: 'rutube.ru', t: Date.now() - t0 } : { c: chid, o: 0, k: 's', e: code, h: 0, x: 'rutube.ru', w: 'rutube.ru' }); } catch (e) {}
     }
     function on(e) {
@@ -95,9 +95,10 @@
     d.innerHTML = '<iframe src="https://rutube.ru/play/embed/' + rid + '" style="position:absolute;inset:0;width:100%;height:100%;border:0" ' +
       'allow="clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>';
     w.appendChild(d);
-    if (chid) cancelRutube = watchRutube(d.querySelector('iframe'), chid, function () {
+    if (chid) cancelRutube = watchRutube(d.querySelector('iframe'), chid, function (code) {
       if (!d.isConnected) return;
       if (onFailure) { clear(); onFailure(); return; }
+      if (chid === 'rossiya1' && note && code === 'rt_timeout') { showRodnoePlayer(chid); return; }
       var choices = document.createElement('div');
       choices.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;background:#15151d;border-radius:6px;z-index:1;display:flex;flex-wrap:wrap;gap:12px';
       var link = externalLink('https://rutube.ru/live/video/' + rid + '/',
