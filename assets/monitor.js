@@ -68,7 +68,18 @@
   function altSet(ch, a) { try { var o = JSON.parse(localStorage.getItem(KEYA) || '{}') || {}; if (a) o[ch] = { a: a, t: Date.now() }; else delete o[ch]; localStorage.setItem(KEYA, JSON.stringify(o)); } catch (x) {} }
   var pend = {};   // источник, выбранный при переключении на этой странице (в память; в localStorage попадает только после удачного запуска)
   function altEff(ch) { return pend[ch] != null ? pend[ch] : altGet(ch); }
+  // DE: main worker alternates for these channels have near-zero success.
+  // Leave the initial worker selection to the player; change route only after failure.
+  function primaryRecoveryWorker(ch, u) {
+    var country = '';
+    try { country = sessionStorage.getItem('rtv_cc'); } catch (e) {}
+    if (country !== 'DE' || hostOf(u) !== 'stream.russian-tv.com') return '';
+    if (ch === 'rossiya1') return 'oak-valley.dyaltd.workers.dev';
+    if (ch === 'ntv' || ch === 'perviy') return 'birch-creek.dyaltd.workers.dev';
+    return '';
+  }
   function preferredUrl(ch, u) {
+    if (primaryRecoveryWorker(ch, u) && !altOf(u)) return u;
     if (SPORIO[ch]) return /[?&]alt=\d+/.test(u) ? u : withAlt(u, pend[ch] != null ? pend[ch] : 1);
     if (ALTS[ch] && !altOf(u) && altEff(ch) > 0) return withAlt(u, altEff(ch));
     return u;
@@ -95,8 +106,15 @@
   }
   function switchAlt(a) {
     var n = ALTS[a.ch]; if (!n || sw >= MAX_SW) return; sw++;
-    var next = a.alt + 1 > n ? 0 : a.alt + 1; pend[a.ch] = next;
+    var worker = primaryRecoveryWorker(a.ch, a.url);
+    var next = worker ? 0 : (a.alt + 1 > n ? 0 : a.alt + 1);
+    pend[a.ch] = next;
     var nu = withAlt(a.url, next);
+    if (worker) {
+      var backup = new URL(nu, location.href);
+      backup.hostname = worker;
+      nu = backup.href;
+    }
     setTimeout(function () {
       if (cur !== a) return;
       try {
