@@ -97,7 +97,7 @@
 <!-- Microsoft Clarity -->
 <!-- Yandex.Metrika counter -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.15/hls.min.js"></script>
-<script defer src="/assets/monitor.js?v=25"></script>
+<script defer src="/assets/monitor.js?v=29"></script>
   <script defer src="/assets/direct.js?v=3"></script>
   <script>window._playerReady = true;</script>
   <style>
@@ -531,11 +531,11 @@
 </footer>
 
 <script>
-var PROXIES = ['https://stream.russian-tv.com','https://oak-valley.varenik-tab.workers.dev','https://birch-creek.varenik-tab.workers.dev'];
+var PROXIES = ['https://stream.russian-tv.com','https://oak-valley.dyaltd.workers.dev','https://birch-creek.dyaltd.workers.dev'];
 var _proxyIdx = 0;
 fetch('/proxy.json').then(function(r){return r.json();}).then(function(d){
   if(d&&d.urls&&d.urls.length)PROXIES=d.urls;
-  else if(d&&d.url)PROXIES=[d.url,'https://birch-creek.varenik-tab.workers.dev'];
+  else if(d&&d.url)PROXIES=[d.url,'https://birch-creek.dyaltd.workers.dev'];
 }).catch(function(){});
 function _currentProxy(){return PROXIES[_proxyIdx%PROXIES.length];}
 var _proxyFailedAt = {};

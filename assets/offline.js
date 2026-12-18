@@ -178,6 +178,12 @@
         showRodnoePlayer(id);
         return;
       }
+      if (['DE', 'US'].indexOf(ccNow()) >= 0 && (id === 'ntv' || id === 'perviy')) {
+        // RUTUBE yielded zero successful starts for these channels in Germany.
+        // Leave HLS recovery active and expose the existing external option for NTV.
+        if (RODNOE[id]) showExternal(id);
+        return;
+      }
       if (!RT_FALLBACK[id]) { showExternal(id); return; }
       try { stop(); } catch (e) {}
       rutube(RT_FALLBACK[id][1], true, id);

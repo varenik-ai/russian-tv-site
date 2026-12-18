@@ -113,7 +113,7 @@
 <!-- Yandex.Metrika counter -->
 <!-- /Yandex.Metrika counter -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.15/hls.min.js"></script>
-<script defer src="/assets/monitor.js?v=28"></script>
+<script defer src="/assets/monitor.js?v=29"></script>
 <script defer src="/assets/mp2-decoder.js?v=1"></script>
 <script defer src="/assets/mp2-audio.js?v=2"></script>
   <script defer src="/assets/direct.js?v=3"></script>
@@ -551,12 +551,12 @@
 
 <script>
 // Список прокси — плеер пробует по порядку, при ошибке переключается автоматически
-var PROXIES = ['https://stream.russian-tv.com','https://oak-valley.varenik-tab.workers.dev','https://birch-creek.varenik-tab.workers.dev'];
+var PROXIES = ['https://stream.russian-tv.com','https://oak-valley.dyaltd.workers.dev','https://birch-creek.dyaltd.workers.dev'];
 var _proxyIdx = 0;
 // Горячая замена без передеплоя — грузим из /proxy.json
 fetch('/proxy.json').then(function(r){return r.json();}).then(function(d){
   if(d&&d.urls&&d.urls.length)PROXIES=d.urls;
-  else if(d&&d.url)PROXIES=[d.url,'https://birch-creek.varenik-tab.workers.dev'];
+  else if(d&&d.url)PROXIES=[d.url,'https://birch-creek.dyaltd.workers.dev'];
 }).catch(function(){});
 function _currentProxy(){return PROXIES[_proxyIdx%PROXIES.length];}
 var _proxyFailedAt = {};
@@ -922,6 +922,6 @@ if (chSearch) {
 <script defer src="/assets/player-ui.js?v=6"></script>
 <script defer src="/assets/cast.js?v=5"></script>
 <script defer src="/assets/quality.js?v=9"></script>
-<script defer src="/assets/offline.js?v=21"></script>
+<script defer src="/assets/offline.js?v=22"></script>
 </body>
 </html>
