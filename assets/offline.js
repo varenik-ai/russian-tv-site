@@ -8,7 +8,11 @@
 (function () {
   var ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT']], SPORT = [['viju-sport-live', 'Viju+ Sport', 'Viju+ Sport']];
   ENT = [['sts-live', 'СТС', 'STS'], ['tnt-live', 'ТНТ', 'TNT'], ['pyatnica-live', 'Пятница!', 'Pyatnica']];
-  var OFF = { matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };   // 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink)
+  var FILM = [['viju-tv-live', 'Viju TV1000', 'Viju TV1000'], ['kinokomediya-live', 'Viju+ Premiere', 'Viju+ Premiere']];
+  var OFF = { matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT],
+    rodnoeKino: ['rodnoe-kino-live', 'Родное кино', 'Rodnoe Kino', FILM],
+    kinoekshn: ['kino-ekshn-live', 'Кино Экшн', 'Kino Action', FILM],
+    istoriya: ['istoriya-live', 'История', 'History', [['zoopark-live', 'Зоопарк', 'Zoo Park'], ['domashnie-zhivotnye-live', 'Домашние животные', 'Pets TV']]] };   // 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink)
   var OFFICIAL = { rentv: 'https://rutube.ru/feeds/rentv/efir/', matchtv: 'https://matchtv.ru/video/channel/matchtv' };
   var RODNOE = { viju: ['viju-tv-live', 'viju-tv1000'], kinokomediya: ['kinokomediya-live', 'viju-plus-premiere'], vijuSport: ['viju-sport-live', 'viju-plus-sport'], zhivotnye: ['domashnie-zhivotnye-live', 'domashnie-zhivotnye'], zdorovoe: ['zdorovoe-tv-live', 'zdorovoe-tv'], muzykaPervogo: ['muzyka-pervogo-live', 'muzyka-pervogo'], domkino: ['dom-kino-live', 'dom-kino'],
     rentv: ['ren-tv-live', 'ren-tv'], spb: ['sankt-peterburg-live', 'sankt-peterburg'], mosfilm: ['mosfilm-live', 'mosfilm-zolotaya-kollektsiya'], zoopark: ['zoopark-live', 'zoopark'] };
@@ -54,13 +58,12 @@
       return '<a href="' + (en ? '/en/' : '/') + a[0] + '/" style="display:inline-block;margin:4px;padding:10px 22px;border-radius:999px;background:linear-gradient(145deg,#ff5a4a,#d52b1e);color:#fff;font-weight:800;font-size:14px;text-decoration:none">' + a[en ? 2 : 1] + ' →</a>';
     }).join('');
     d.innerHTML = '<div style="color:#e8e8f2;font-size:15px;max-width:520px;line-height:1.45">' +
-      (en ? c[2] + ' is temporarily unavailable: its stream source is not responding. Watch meanwhile:' : c[1] + ' временно недоступен: источник трансляции не отвечает. Пока можно посмотреть:') +
+      (en ? c[2] + ' is temporarily unavailable: its stream source is unavailable. Watch meanwhile:' : c[1] + ' временно недоступен: источник трансляции недоступен. Пока можно посмотреть:') +
       '</div><div>' + links + '</div>';
-    var a = document.createElement('a');
-    a.href = OFFICIAL[id]; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.style.color = '#e8e8f2';
-    a.textContent = en ? 'Open official live stream' : 'Открыть официальный эфир';
-    d.appendChild(a);
+    if (OFFICIAL[id]) {
+      var a = externalLink(OFFICIAL[id], en ? 'Open official live stream' : 'Открыть официальный эфир');
+      a.style.color = '#e8e8f2'; d.appendChild(a);
+    }
     if (RODNOE[id]) {
       var backup = rodnoeLink(id); backup.style.color = '#e8e8f2'; d.appendChild(backup);
     }
