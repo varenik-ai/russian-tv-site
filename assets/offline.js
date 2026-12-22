@@ -167,6 +167,7 @@
     var v = document.getElementById('video') || fbVideo; if (!v) return;
     var ms = RT_FALLBACK[id] ? RT_FALLBACK[id][2] : (id === 'rentv' || (RODNOE_EMBED[id] && id !== 'muzykaPervogo')) ? 12000 : 40000;
     if (ms > 25000 && FAST_RT.indexOf(ccNow()) >= 0 && ['rossiya1', 'kultura', 'muztv'].indexOf(id) >= 0) ms = 25000;
+    if (id === 'rossiya1' && ccNow() === 'DE') ms = 45000;
     var lastProgress = Date.now(), lastTime = v.currentTime, started = false;
     var stub = false;
     function onStub(event) { if (event.detail === id) stub = true; }
