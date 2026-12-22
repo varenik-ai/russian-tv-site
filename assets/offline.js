@@ -11,8 +11,10 @@
   var OFF = { matchtv: ['match-tv-live', 'Матч ТВ', 'Match TV', SPORT] };   // 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink)
   var OFFICIAL = { rentv: 'https://rutube.ru/feeds/rentv/efir/', matchtv: 'https://matchtv.ru/video/channel/matchtv' };
   var RODNOE = { viju: ['viju-tv-live', 'viju-tv1000'], kinokomediya: ['kinokomediya-live', 'viju-plus-premiere'], vijuSport: ['viju-sport-live', 'viju-plus-sport'], zhivotnye: ['domashnie-zhivotnye-live', 'domashnie-zhivotnye'], zdorovoe: ['zdorovoe-tv-live', 'zdorovoe-tv'], muzykaPervogo: ['muzyka-pervogo-live', 'muzyka-pervogo'], domkino: ['dom-kino-live', 'dom-kino'],
-    rossiya1: ['rossiya-1-live', 'rossiya-1'], ntv: ['ntv-live', 'ntv'], rentv: ['ren-tv-live', 'ren-tv'], spb: ['sankt-peterburg-live', 'sankt-peterburg'], mosfilm: ['mosfilm-live', 'mosfilm-zolotaya-kollektsiya'] };
-  var RODNOE_EMBED = { muzykaPervogo: true, viju: true, kinokomediya: true, vijuSport: true, zdorovoe: true, zhivotnye: true, rentv: true, spb: true, mosfilm: true };
+    rentv: ['ren-tv-live', 'ren-tv'], spb: ['sankt-peterburg-live', 'sankt-peterburg'], mosfilm: ['mosfilm-live', 'mosfilm-zolotaya-kollektsiya'], zoopark: ['zoopark-live', 'zoopark'] };
+  var RODNOE_EMBED = { muzykaPervogo: true, viju: true, kinokomediya: true, vijuSport: true, zdorovoe: true, zhivotnye: true, rentv: true, spb: true, mosfilm: true, zoopark: true };
+  // These channels currently return unavailable Cinerama streams. Use the verified player first.
+  var RODNOE_MAIN = { muzykaPervogo: true, viju: true, kinokomediya: true, vijuSport: true, zdorovoe: true, zhivotnye: true, zoopark: true };
   var EXTERNAL = { spb: ['sankt-peterburg-live', 'https://tvspb.ru/live/'], karusel: ['karusel-live', 'https://www.karusel-tv.ru/live'] };
   var RT_MAIN = { prima: ['prima-live', '3fd26103b82508289ef7b7f60c77d9c8'], pyatnica: ['pyatnica-live', '9f87a9a0cecbe773be6fddcbd93585ac'], tv3: ['tv-3-live', '7bf12d9c050f9a7ef3728db5730432ae'] };   // ТВ-3: cinerama почти не отдаёт видео
   // [страница, id эфира Rutube, ожидание кадра в мс]. Без своих запасных — 25 с; 01.12.2026: каналы с запасным HLS-источником — 55 с
@@ -98,7 +100,6 @@
     if (chid) cancelRutube = watchRutube(d.querySelector('iframe'), chid, function (code) {
       if (!d.isConnected) return;
       if (onFailure) { clear(); onFailure(); return; }
-      if (chid === 'rossiya1' && note && code === 'rt_timeout') { showRodnoePlayer(chid); return; }
       var choices = document.createElement('div');
       choices.style.cssText = 'position:absolute;top:8px;right:8px;padding:8px;background:#15151d;border-radius:6px;z-index:1;display:flex;flex-wrap:wrap;gap:12px';
       var link = externalLink('https://rutube.ru/live/video/' + rid + '/',
@@ -159,23 +160,29 @@
     w.appendChild(panel);
   }
   function bySlug(map, slug) { for (var k in map) if (map[k][0] === slug) return k; return null; }
-  var fbTimer = 0, fbVideo = document.getElementById('video');
+  var fbTimer = 0, fbStubListener = null, fbVideo = document.getElementById('video');
   function armFallback(id, stop) {
     clearTimeout(fbTimer);
+    if (fbStubListener) window.removeEventListener('rtvStreamStub', fbStubListener);
     var v = document.getElementById('video') || fbVideo; if (!v) return;
     var ms = RT_FALLBACK[id] ? RT_FALLBACK[id][2] : (id === 'rentv' || (RODNOE_EMBED[id] && id !== 'muzykaPervogo')) ? 12000 : 40000;
     if (ms > 25000 && FAST_RT.indexOf(ccNow()) >= 0 && ['rossiya1', 'kultura', 'muztv'].indexOf(id) >= 0) ms = 25000;
     var lastProgress = Date.now(), lastTime = v.currentTime, started = false;
+    var stub = false;
+    function onStub(event) { if (event.detail === id) stub = true; }
+    fbStubListener = onStub;
+    window.addEventListener('rtvStreamStub', onStub);
     function check() {
       if (v.readyState >= 2 && !v.paused && v.currentTime !== lastTime) {
         started = true; lastTime = v.currentTime; lastProgress = Date.now();
       }
       if (document.hidden || (started && v.paused)) lastProgress = Date.now();
-      if (Date.now() - lastProgress < (started ? 25000 : ms)) {
+      if (!stub && Date.now() - lastProgress < (started ? 25000 : ms)) {
         fbTimer = setTimeout(check, 1000);
         return;
       }
-      if (RODNOE_EMBED[id] || (id === 'ntv' && ['DE', 'US'].indexOf(ccNow()) >= 0)) {
+      window.removeEventListener('rtvStreamStub', onStub);
+      if (RODNOE_EMBED[id]) {
         try { stop(); } catch (e) {}
         showRodnoePlayer(id);
         return;
@@ -209,6 +216,13 @@
       if (waitingForCountry) waitingForCountry(cc);
     });
     ov.addEventListener('click', function (event) {
+      if (RODNOE_MAIN[rf]) {
+        event.stopImmediatePropagation();
+        ov.style.display = 'none';
+        stopChannelStream();
+        showRodnoePlayer(rf);
+        return;
+      }
       if (!RT_DIRECT[rf] || typeof window.startStream !== 'function') {
         armFallback(rf, stopChannelStream);
         return;
@@ -236,7 +250,11 @@
   if (typeof window.loadStream !== 'function') return;
   var orig = window.loadStream;
   window.loadStream = function (ch, isRetry) {
-    if (!isRetry) clearTimeout(fbTimer);
+    if (!isRetry) { clearTimeout(fbTimer); if (fbStubListener) window.removeEventListener('rtvStreamStub', fbStubListener); }
+    if (ch && RODNOE_MAIN[ch.id]) {
+      if (!isRetry) { try { window.stopStream(); } catch (e) {} showRodnoePlayer(ch.id); }
+      return;
+    }
     if (ch && RT_MAIN[ch.id]) { try { window.stopStream(); } catch (e) {} rutube(RT_MAIN[ch.id][1], false, ch.id); return; }
     var backup = document.getElementById('rtv-offline');
     if (ch && isRetry && backup && backup.dataset.channel === ch.id) return;
@@ -259,5 +277,5 @@
     if (ch && (RT_FALLBACK[ch.id] || EXTERNAL[ch.id] || RODNOE[ch.id]) && !isRetry) armFallback(ch.id, function () { window.stopStream(); });
     return orig.apply(this, arguments);
   };
-  try { if (currentCh && (OFF[currentCh.id] || RT_MAIN[currentCh.id])) window.loadStream(currentCh); } catch (e) {}   // канал открыт по ссылке ещё до подмены
+  try { if (currentCh && (OFF[currentCh.id] || RT_MAIN[currentCh.id] || RODNOE_MAIN[currentCh.id])) window.loadStream(currentCh); } catch (e) {}   // канал открыт по ссылке ещё до подмены
 })();
